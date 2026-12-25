@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>巢中手記 Nest Notes</title>
+<meta name="claude:search" content="A phone notepad for players of the hidden-team egg game 巢中鴉 Crow in the Nest. Each player enters everyone's names and logs who peeked, swapped, revealed or claimed what, in two or three taps, with a clock time on every line. It only keeps what was entered and gives no hints. Dark forest green with a twig nest of numbered eggs. Social deduction note taker, action log.">
+<meta name="theme-color" content="#14231f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="巢中手記">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root { color-scheme: dark; --bg: #14231f; --row: #1c302a; --line: #2f4a41; --ink: #f7f3e8; --dim: #b4c4ba; --wood: #4a3320; --wood2: #6d4c2e; --sun: #f4c534; --go: #2f8a57; --no: #a93b32; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overscroll-behavior: none; }
+body { font: 16px/1.4 -apple-system, "PingFang HK", "PingFang TC", "Noto Sans CJK HK", "Noto Sans HK", "Noto Sans TC", system-ui, sans-serif; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%; overflow: hidden; }
+#app { height: 100%; height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+button { font: inherit; color: inherit; background: #29453c; border: 0; border-radius: 12px; min-height: 44px; padding: 6px 10px; line-height: 1.15; touch-action: manipulation; }
+button:active { filter: brightness(1.25); }
+button:disabled { opacity: .35; }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--sun); outline-offset: 1px; }
+button small { display: block; font-size: 13px; font-weight: 400; opacity: .8; }
+button.go { background: var(--go); font-weight: 700; }
+button.no { background: var(--no); }
+svg.i.lk { width: 17px; height: 17px; color: var(--sun); vertical-align: -3px; margin-left: 6px; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+header { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 14px; }
+header h1 { flex: 1; margin: 0; font-size: 19px; line-height: 1.1; white-space: nowrap; }
+header h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--dim); }
+header button { display: flex; align-items: center; gap: 5px; background: none; padding: 6px 8px; font-size: 15px; white-space: nowrap; }
+header button.on { background: var(--sun); color: #221a05; }
+
+#list { flex: 1; min-height: 60px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+#list li { display: flex; gap: 10px; padding: 7px 14px 7px 10px; border-bottom: 1px solid var(--line); min-height: 46px; align-items: center; }
+#list li:nth-child(even) { background: var(--row); }
+#list li.new { animation: glow 1.4s ease-out; }
+@keyframes glow { from { background: #7a6420; } }
+#list .no { flex: none; width: 58px; font-size: 13px; line-height: 1.25; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+#list .no b { display: block; font-size: 15px; color: var(--ink); }
+#list .tx { flex: 1; line-height: 1.6; }
+#list .sub { display: block; font-size: 14px; color: var(--dim); line-height: 1.4; -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
+#list .sub.me { color: var(--sun); }
+#list .empty { display: block; text-align: center; padding: 26px 20px; color: var(--dim); border: 0; }
+.nm { font-weight: 700; white-space: nowrap; }
+.dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--c); margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 0 1.5px #fff8; flex: none; }
+.eg { display: inline-block; min-width: 25px; height: 25px; line-height: 25px; padding: 0 5px; border-radius: 13px; background: #efe5cd; color: #2c2114; font-weight: 800; text-align: center; font-size: 16px; }
+.eg.br { border-radius: 6px; background: #d3a56c; }
+.ty { white-space: nowrap; font-weight: 700; }
+.ty svg { width: 15px; height: 19px; vertical-align: -4px; margin-right: 3px; }
+.ty.fact { background: #efe5cd; color: #2c2114; border-radius: 7px; padding: 2px 7px 2px 5px; }
+.lf { display: inline-block; width: 11px; height: 16px; border-radius: 0 100% 0 100%; background: var(--c); vertical-align: -2px; margin: 0 2px 0 3px; box-shadow: 0 0 0 1px #0007; }
+
+#pad { background: linear-gradient(#3a5a3f 0 3px, var(--wood) 3px); padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 7px; }
+.top { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.top p { flex: 1; margin: 0; font-weight: 700; font-size: 17px; line-height: 1.25; }
+.top button { min-height: 40px; background: #0004; font-size: 14px; white-space: nowrap; }
+.who { display: grid; gap: 6px; }
+.who button { background: #0004; min-height: 42px; padding: 4px 6px; font-size: 15px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.who button span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who.many button { font-size: 14px; padding: 4px 3px; } .who.many .dot { margin-right: 4px; }
+.who button.on { background: #f7f3e8; color: #221a10; font-weight: 700; }
+.act { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.act button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 50px; padding: 3px; background: #0004; font-size: 15px; }
+.act button.on { background: var(--sun); color: #221a05; font-weight: 700; }
+.nest { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; background: var(--wood2); border-radius: 16px; padding: 5px; }
+.nest.b { grid-template-columns: 46px repeat(3, minmax(0, 1fr)); border-radius: 10px; align-items: center; }
+.nest.b > span { font-size: 14px; text-align: center; color: #f0dcc0; }
+.egg { position: relative; background: none; padding: 0; min-height: 52px; height: clamp(52px, 8dvh, 72px); display: flex; align-items: center; justify-content: center; }
+.nest.b .egg { height: clamp(48px, 7dvh, 62px); min-height: 48px; }
+.egg svg { width: 100%; height: 100%; display: block; }
+.egg:disabled.up { opacity: .8; }
+.egg.on svg .sh { stroke: var(--sun); stroke-width: 7; }
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.big button { min-height: 66px; font-size: 19px; font-weight: 700; background: #efe5cd; color: #2c2114; display: flex; align-items: center; justify-content: center; gap: 9px; }
+.big button svg { width: 28px; height: 36px; flex: none; }
+.big button.q { background: #0005; color: var(--ink); font-weight: 600; }
+.row { display: flex; gap: 8px; } .row > button { flex: 1; min-height: 50px; }
+
+.sheet { position: fixed; inset: 0; z-index: 9; background: #0d1815; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.sheet > div { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+.sheet h2 { margin: 0; font-size: 25px; line-height: 1.2; } .sheet h2 small { display: block; font-size: 15px; font-weight: 400; color: var(--dim); }
+.sheet h3 { margin: 6px 0 -4px; font-size: 16px; }
+.sheet p { margin: 0; color: var(--dim); } .sheet p b { color: var(--ink); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.seg button { padding: 6px 2px; }
+.seg button.on, .sheet .eggs button.on, .me.on { background: var(--sun); color: #221a05; font-weight: 700; }
+.eggs { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; } .eggs button { padding: 0; font-weight: 700; }
+.line { display: flex; align-items: center; gap: 6px; } .line > b { width: 18px; text-align: right; } .line .dot { margin: 0 2px; }
+input { font: inherit; font-size: 17px; color: var(--ink); background: #22382f; border: 1px solid #456356; border-radius: 12px; padding: 9px 12px; min-height: 46px; width: 100%; -webkit-user-select: text; user-select: text; }
+.line input { flex: 1; } .line .me { width: 62px; padding: 4px; flex: none; } .line .up { width: 44px; padding: 0; flex: none; }
+.old { text-align: left; } .full #list { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { #list li.new { animation: none; background: #7a6420; } }
+@media (max-height: 600px) { header { padding-block: 0; } #pad { gap: 5px; } .act button { min-height: 46px; } .egg { height: 52px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>巢中手記<small>Nest Notes</small></h1>
+    <button id="undoBtn" aria-label="還原上一步"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg>還原</button>
+    <button id="eyeBtn" aria-label="顯示或收埋你自己睇到嘅嘢"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="eyeTxt">秘密</span></button>
+    <button id="menuBtn" aria-label="選單"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <ol id="list"></ol>
+  <section id="pad"></section>
+</div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<script>
+// 巢中手記 Nest Notes: a private notepad for one player's phone.
+// It stores and shows only what this player typed in. By design it never compares claims,
+// never flags a contradiction and never hints at who is who: working that out is the game.
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const COLORS = ['#e53935', '#1e88e5', '#43a047', '#fdd835', '#8e24aa', '#fb8c00', '#ec407a', '#00acc1']; // same seat colours as the game
+  const EGGS = ['1', '2', '3', '4', '5', '6', 'A', 'B', 'C'], NEST = 6;
+  const TYPE = { sparrow: '麻雀蛋', crow: '烏鴉蛋', king: '烏鴉王蛋' };
+  const SHORT = { sparrow: '麻雀', crow: '烏鴉', king: '烏鴉王' }; // in the record, so a line fits a small phone
+  const LOCK = '<svg class="i lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" role="img" aria-label="有秘密，收埋咗"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const ACT = { peek: '偷睇', swap: '換蛋', reveal: '翻蛋', say: '講嘢' }, ACTEN = { peek: 'Peek', swap: 'Swap', reveal: 'Reveal', say: 'Says' };
+  const KEY = 'nest-notes-v1';
+  const ICON = {
+    peek: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+    reveal: '<path d="M12 2c4 0 7 6 7 11a7 7 0 0 1-14 0c0-5 3-11 7-11Z"/><path d="m5.5 11 3 2.5 2.5-3 3 3 4.5-2.5"/>',
+    say: '<path d="M4 4h16v12h-9l-5 5v-5H4Z"/>'
+  };
+  const ic = k => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">${ICON[k]}</svg>`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const two = x => String(x).padStart(2, '0');
+  const clock = at => { const d = new Date(at); return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`; };
+  const day = at => { const d = new Date(at); return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`; };
+  const isStep = e => e.a !== 'say'; // a turn in the game; talking is not a turn
+
+  // ---------- saved on this phone only ----------
+  let S = { v: 1, n: 5, names: ['', '', '', '', '', '', '', ''], me: -1, game: null, old: [], undo: [] };
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && d.v === 1 && Array.isArray(d.names)) S = Object.assign(S, d);
+    } catch (e) {}
+  }
+  let saveBad = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); saveBad = false; } catch (e) { saveBad = true; }
+  }
+  load();
+
+  // ---------- what is on screen ----------
+  let act = 'peek', ask = null, sel = [], sayP = null, pick = null; // pick: a player tapped to go out of order
+  let full = false, only = -1, secret = false, insertAt = null, freshId = null, lockUntil = 0;
+  let viewing = null; // an old game opened from the menu, read only
+  const G = () => viewing || S.game;
+  const name = p => (G().names[p] || '').trim() || `玩家${p + 1}`;
+  const who = p => `<span class="nm"><span class="dot" style="--c:${COLORS[p]}"></span>${esc(name(p))}</span>`;
+  const tag = i => `<span class="eg${i >= NEST ? ' br' : ''}">${EGGS[i]}</span>`;
+  const reset = () => { act = 'peek'; ask = null; sel = []; sayP = null; pick = null; };
+
+  // the next player in seat order after the last turn before position `upto`
+  function nextUp() {
+    if (pick !== null) return pick;
+    const g = S.game, end = insertAt === null ? g.log.length : insertAt;
+    for (let k = end - 1; k >= 0; k--) if (isStep(g.log[k])) return (g.log[k].p + 1) % g.n;
+    return null;
+  }
+  const actor = () => act === 'say' ? sayP : nextUp();
+
+  // the table as recorded: whose leaf is on which egg, and which eggs are face up (both public)
+  function table(log, end) {
+    const leaf = Array(9).fill(-1), open = Array(9).fill('');
+    for (let k = 0; k < end; k++) {
+      const e = log[k];
+      if (e.a === 'peek') leaf[e.i] = e.p;
+      if (e.a === 'swap') for (const i of e.lv) leaf[i] = -1;
+      if (e.a === 'reveal') { leaf[e.i] = -1; open[e.i] = e.t; }
+    }
+    return { leaf, open };
+  }
+
+  // ---------- drawing ----------
+  const SHELL = 'M30 3C45 3 55 27 55 45 55 62 44 73 30 73 16 73 5 62 5 45 5 27 15 3 30 3Z';
+  const FILL = { '': ['#f3ead4', '#9d8b68'], sparrow: ['#fbf0d6', '#a27a45'], crow: ['#55636f', '#161c21'], king: ['#2a2533', '#0c0a10'] };
+  function shell(t) {
+    const [f, s] = FILL[t || ''];
+    let x = `<path class="sh" d="${SHELL}" fill="${f}" stroke="${s}" stroke-width="3"/>`;
+    if (t === 'sparrow') x += '<g fill="#a87342"><circle cx="20" cy="24" r="3"/><circle cx="39" cy="20" r="2.500"/><circle cx="42" cy="52" r="3.500"/><circle cx="17" cy="50" r="3"/><circle cx="30" cy="62" r="2.500"/></g>';
+    if (t === 'crow') x += '<g fill="#1d252c"><circle cx="20" cy="24" r="3"/><circle cx="39" cy="20" r="2.500"/><circle cx="42" cy="52" r="3.500"/><circle cx="17" cy="50" r="3"/><circle cx="30" cy="62" r="2.500"/></g>';
+    if (t === 'king') x += '<path d="M14 50 11 29l11 9 8-15 8 15 11-9-3 21Z" fill="#f4c534" stroke="#8a6a0a" stroke-width="2"/>';
+    return x;
+  }
+  const mini = t => `<svg viewBox="0 0 60 76" aria-hidden="true">${shell(t)}</svg>`;
+  const typ = (t, fact) => `<span class="ty${fact ? ' fact' : ''}">${mini(t)}${SHORT[t]}</span>`;
+  function eggBtn(i, T, off) {
+    const o = T.open[i], l = T.leaf[i];
+    let x = shell(o);
+    x += o ? `<circle cx="12" cy="14" r="12" fill="#fff" stroke="#2c2114" stroke-width="2"/><text x="12" y="20" text-anchor="middle" font-size="18" font-weight="800" fill="#2c2114">${EGGS[i]}</text>`
+      : `<text x="30" y="${l >= 0 ? 40 : 52}" text-anchor="middle" font-size="36" font-weight="800" fill="#4a3a22">${EGGS[i]}</text>`;
+    if (l >= 0) x += `<path d="M30 45C44 48 50 57 49 71 36 71 27 62 30 45Z" fill="${COLORS[l]}" stroke="#12251a" stroke-width="2.500"/><path d="M31 48 47 69" stroke="#12251a" stroke-width="1.500"/>`;
+    const lab = `${EGGS[i]} 號蛋${o ? '，已翻開：' + TYPE[o] : ''}${l >= 0 ? '，有' + name(l) + '嘅葉' : ''}`;
+    return `<button class="egg${sel.includes(i) ? ' on' : ''}${o ? ' up' : ''}" data-egg="${i}" aria-label="${esc(lab)}"${off ? ' disabled' : ''}><svg viewBox="-4 -1 68 78" aria-hidden="true">${x}</svg></button>`;
+  }
+  const chips = (on, attr) => {
+    const n = G().n, cols = n <= 4 ? n : n <= 6 ? 3 : 4;
+    return `<div class="who${n > 6 ? ' many' : ''}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({ length: n }, (_, p) =>
+      `<button data-${attr}="${p}" class="${p === on ? 'on' : ''}" aria-pressed="${p === on}"><span class="dot" style="--c:${COLORS[p]}"></span><span>${esc(name(p))}</span></button>`).join('')}</div>`;
+  };
+
+  // one line of the record
+  function lineHtml(e, T) {
+    const n = who(e.p); let t = '', sub = '';
+    const mine = G().me === e.p;
+    if (e.a === 'peek') t = `${n} 偷睇 ${tag(e.i)} ${e.t ? `話係「${typ(e.t)}」` : '冇講係乜'}`;
+    else if (e.a === 'swap') t = `${n} 換蛋，${e.lv.length ? '收返 ' + e.lv.map(i => `${tag(i)}${T.leaf[i] >= 0 ? `<span class="lf" style="--c:${COLORS[T.leaf[i]]}"></span>${esc(name(T.leaf[i]))}塊葉` : '塊葉'}`).join(' ') : '冇葉收返'}`;
+    else if (e.a === 'reveal') t = `${n} 翻開 ${tag(e.i)} 係 ${typ(e.t, true)}`;
+    else t = e.t && e.i >= 0 ? `${n} 講 ${tag(e.i)} 係「${typ(e.t)}」` : `${n} 講：「${esc(e.note)}」`;
+    if (e.note && !(e.a === 'say' && !(e.t && e.i >= 0))) sub += `<span class="sub">${esc(e.note)}</span>`;
+    const mem = !mine ? '' : e.a === 'peek' && e.see ? `你睇到係${TYPE[e.see]}` : e.a === 'swap' && e.pair && e.pair.length === 2 ? `你${e.fake ? '扮換' : '真係換咗'} ${EGGS[e.pair[0]]} 同 ${EGGS[e.pair[1]]}` : '';
+    if (mem) { if (secret) sub += `<span class="sub me">只有你知：${mem}</span>`; else t += LOCK; }
+    return `<span class="tx">${t}${sub}</span>`;
+  }
+  function drawList() {
+    const g = G(), T = table(g.log, 0); let step = 0; const out = [];
+    g.log.forEach((e, k) => {
+      const no = isStep(e) ? `<b>${++step}</b>` : '';
+      if (insertAt === k && !viewing) out.push('<li class="empty">補呢度</li>');
+      if (only < 0 || e.p === only) out.push(`<li data-k="${k}"${viewing ? '' : ' tabindex="0" role="button"'} class="${e.id === freshId ? 'new' : ''}"><span class="no">${no}${e.late ? '補記' : clock(e.at)}</span>${lineHtml(e, T)}</li>`);
+      if (e.a === 'peek') T.leaf[e.i] = e.p;
+      if (e.a === 'swap') for (const i of e.lv) T.leaf[i] = -1;
+      if (e.a === 'reveal') T.leaf[e.i] = -1;
+    });
+    if (!out.length) out.push(`<li class="empty">${only >= 0 ? '呢位玩家未有紀錄' : '仲未有紀錄。<br>先撳第一個行動嘅人，再撳佢偷睇嗰隻蛋。'}</li>`);
+    const L = $('#list'); L.innerHTML = out.join('');
+    const spot = freshId && L.querySelector('.new'), ins = insertAt !== null && L.querySelector('.empty');
+    if (ins) L.scrollTop = Math.max(0, ins.offsetTop - L.offsetTop - 90);
+    else if (spot && spot !== L.lastElementChild) L.scrollTop = Math.max(0, spot.offsetTop - L.offsetTop - 90);
+    else if (!keepScroll) L.scrollTop = L.scrollHeight;
+    freshId = null; keepScroll = false;
+  }
+  let keepScroll = false;
+
+  function drawPad() {
+    const P = $('#pad'), g = G();
+    if (full || viewing) {
+      P.innerHTML = `<div class="top"><p>${only < 0 ? '睇緊全部人' : '淨係睇 ' + esc(name(only))}</p><button data-only="-1"${only < 0 ? ' disabled' : ''}>睇返全部人</button></div>${chips(only, 'only')}
+        <div class="row"><button class="go" data-do="back">${viewing ? '返去而家呢局' : '返去記低'}</button></div>`;
+      P.style.minHeight = ''; return;
+    }
+    if (ask) return drawAsk();
+    const p = actor(), T = table(g.log, insertAt === null ? g.log.length : insertAt);
+    const q = p === null ? (act === 'say' ? '邊個講？撳佢個名' : '邊個行先？撳佢個名')
+      : `${esc(name(p))}　` + { peek: '偷睇咗邊隻蛋？', swap: '收返邊隻蛋嘅葉？', reveal: '翻開咗邊隻蛋？', say: '講緊邊隻蛋？' }[act];
+    const off = i => p === null || (act === 'reveal' && (i >= NEST || !!T.open[i])) || ((act === 'peek' || act === 'swap') && !!T.open[i]);
+    P.innerHTML = `<div class="top"><p>${insertAt !== null ? '補記：' : ''}${q}</p>${insertAt !== null ? '<button data-do="noinsert">唔補喇</button>' : '<button data-do="full">睇全部紀錄</button>'}</div>
+      ${chips(p, 'p')}
+      <div class="act">${Object.keys(ACT).map(a => `<button data-act="${a}" class="${a === act ? 'on' : ''}" aria-pressed="${a === act}">${ic(a)}${ACT[a]}</button>`).join('')}</div>
+      <div class="nest">${[0, 1, 2, 3, 4, 5].map(i => eggBtn(i, T, off(i))).join('')}</div>
+      <div class="nest b"><span>樹枝</span>${[6, 7, 8].map(i => eggBtn(i, T, off(i))).join('')}</div>
+      ${act === 'swap' ? `<div class="row"><button class="go" data-do="swap"${p === null ? ' disabled' : ''}>記低換蛋${sel.length ? `，收返 ${sel.length} 塊葉` : '，冇葉收返'}</button></div>` : ''}
+      ${act === 'say' ? '<div class="row"><button data-do="type">唔關蛋事，打字記</button></div>' : ''}`;
+    P.style.minHeight = '';
+  }
+  // the second question, in the same place as the eggs so the thumb stays put
+  function drawAsk() {
+    const P = $('#pad'), d = ask.d, n = esc(name(d.p)), T = Object.keys(TYPE);
+    let q, b;
+    const types = extra => `<div class="big">${T.map(t => `<button data-t="${t}">${mini(t)}${TYPE[t]}</button>`).join('')}${extra}</div>`;
+    if (ask.q === 'claim') { q = `${n} 偷睇 ${EGGS[d.i]}，佢話係咩蛋？`; b = types('<button class="q" data-t="">冇講</button>'); }
+    else if (ask.q === 'type') { q = `${n} 翻開 ${EGGS[d.i]}，係咩蛋？`; b = types(''); }
+    else if (ask.q === 'say') { q = `${n} 講 ${EGGS[d.i]} 係咩蛋？`; b = types(''); }
+    else if (ask.q === 'see') { q = `只有你知：你真正睇到 ${EGGS[d.i]} 係咩蛋？`; b = types('<button class="q" data-t="">唔記喇</button>'); }
+    else {
+      q = '只有你知：你揀咗邊兩隻？';
+      b = `<div class="eggs">${EGGS.map((x, i) => `<button data-pair="${i}" class="${d.pair.includes(i) ? 'on' : ''}">${x}</button>`).join('')}</div>
+        <div class="row"><button class="go" data-fake="0"${d.pair.length < 2 ? ' disabled' : ''}>真係換咗</button><button class="go" data-fake="1"${d.pair.length < 2 ? ' disabled' : ''}>扮換</button><button data-fake="">唔記喇</button></div>`;
+    }
+    P.innerHTML = `<div class="top"><p>${q}</p><button data-do="unask">返回</button></div>${b}`;
+  }
+  function draw() {
+    const g = G();
+    document.body.classList.toggle('full', full || !!viewing);
+    if (!g) return;
+    $('#undoBtn').disabled = !S.undo.length || !!viewing;
+    $('#eyeBtn').hidden = g.me < 0;
+    $('#eyeBtn').classList.toggle('on', secret); $('#eyeTxt').textContent = secret ? '收埋' : '秘密';
+    $('#eyeBtn').setAttribute('aria-pressed', secret);
+    drawPad(); drawList();
+  }
+
+  // ---------- changing the record ----------
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function remember() { S.undo.push(JSON.stringify(S.game.log)); if (S.undo.length > 30) S.undo.shift(); }
+  function add(d) {
+    remember();
+    const e = Object.assign({ id: uid(), at: Date.now(), note: '' }, d), g = S.game;
+    if (insertAt !== null) { e.late = true; g.log.splice(insertAt, 0, e); insertAt = null; } else g.log.push(e);
+    freshId = e.id; reset(); save(); draw();
+    if (saveBad) sheetMsg('呢部手機儲存唔到紀錄', '可能開咗私密瀏覽，或者儲存空間滿咗。而家仲可以繼續記，但係閂咗個頁就會冇晒。');
+  }
+  function undo() {
+    if (!S.undo.length || viewing) return;
+    S.game.log = JSON.parse(S.undo.pop()); insertAt = null; reset(); save(); draw();
+  }
+
+  // a very quick second tap must not land on whatever just appeared under the finger
+  const settle = () => { lockUntil = Date.now() + (window.__nnFast ? 0 : 220); };
+  $('#pad').addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b || b.disabled || Date.now() < lockUntil) return;
+    const d = b.dataset;
+    if (d.only !== undefined) { only = +d.only === only ? -1 : +d.only; return draw(); }
+    if (d.p !== undefined) { const p = +d.p; if (act === 'say') sayP = p; else pick = p; return drawPad(); }
+    if (d.act) { act = d.act; sel = []; if (act === 'say') sayP = null; return drawPad(); }
+    if (d.do === 'full') { full = true; only = -1; return draw(); }
+    if (d.do === 'back') { full = false; only = -1; viewing = null; return draw(); }
+    if (d.do === 'noinsert') { insertAt = null; reset(); return draw(); }
+    if (d.do === 'unask') { ask = null; settle(); return drawPad(); }
+    if (d.do === 'type') return editSheet({ a: 'say', p: sayP, i: -1, t: '', lv: [], note: '' }, -1);
+    if (d.do === 'swap') {
+      const e = { p: actor(), a: 'swap', lv: sel.slice().sort((x, y) => x - y) };
+      if (S.game.me === e.p) { ask = { q: 'pair', d: Object.assign(e, { pair: e.lv.slice() }) }; settle(); return drawPad(); }
+      settle(); return add(e);
+    }
+    if (d.egg !== undefined) {
+      const i = +d.egg;
+      if (act === 'swap') { const k = sel.indexOf(i); if (k >= 0) sel.splice(k, 1); else { if (sel.length === 2) sel.shift(); sel.push(i); } return drawPad(); }
+      ask = { q: { peek: 'claim', reveal: 'type', say: 'say' }[act], d: { p: actor(), a: act, i, t: '' } };
+      settle(); return drawPad();
+    }
+    if (d.t !== undefined && ask) {
+      settle();
+      if (ask.q === 'see') { ask.d.see = d.t; return add(ask.d); }
+      ask.d.t = d.t;
+      if (ask.q === 'claim' && S.game.me === ask.d.p) { ask.q = 'see'; return drawPad(); }
+      return add(ask.d);
+    }
+    if (d.pair !== undefined) { const a = ask.d.pair, i = +d.pair, k = a.indexOf(i); if (k >= 0) a.splice(k, 1); else { if (a.length === 2) a.shift(); a.push(i); } return drawPad(); }
+    if (d.fake !== undefined) { settle(); if (d.fake === '') ask.d.pair = []; else { ask.d.fake = d.fake === '1'; ask.d.pair.sort((x, y) => x - y); } return add(ask.d); }
+  });
+  $('#undoBtn').onclick = undo;
+  $('#eyeBtn').onclick = () => { secret = !secret; keepScroll = true; draw(); };
+  $('#menuBtn').onclick = () => menu();
+  const openRow = ev => {
+    const li = ev.target.closest('li[data-k]'); if (!li || viewing || insertAt !== null) return;
+    editSheet(JSON.parse(JSON.stringify(S.game.log[+li.dataset.k])), +li.dataset.k);
+  };
+  $('#list').addEventListener('click', openRow);
+  $('#list').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openRow(ev); } });
+
+  // ---------- full-screen sheets ----------
+  const Sh = $('#sheet');
+  function sheet(html, onClick, onInput) {
+    Sh.innerHTML = `<div>${html}</div>`; Sh.hidden = false; settle();
+    Sh.onclick = ev => { const b = ev.target.closest('button'); if (b && !b.disabled && Date.now() >= lockUntil) onClick(b.dataset, b); };
+    Sh.oninput = onInput || null;
+  }
+  const close = () => { Sh.hidden = true; Sh.innerHTML = ''; settle(); draw(); };
+  const sheetMsg = (h, p) => sheet(`<h2>${h}</h2><p>${p}</p><button class="go" data-x="1">明白</button>`, close);
+
+  // edit one line (k = its position), or write a new one by hand (k = -1)
+  function editSheet(d, k) {
+    const seg = (key, list) => `<div class="seg">${list.map(([v, l]) => `<button data-f="${key}" data-v="${v}" class="${String(d[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const eggs = (key, has) => `<div class="eggs">${EGGS.map((x, i) => `<button data-f="${key}" data-v="${i}" class="${has(i) ? 'on' : ''}">${x}</button>`).join('')}</div>`;
+    const types = [['sparrow', '麻雀蛋'], ['crow', '烏鴉蛋'], ['king', '烏鴉王蛋']];
+    const ok = () => d.p !== null && d.p >= 0 && (d.a === 'swap' || (d.a === 'peek' && d.i >= 0) || (d.a === 'reveal' && d.i >= 0 && d.i < NEST && d.t) || (d.a === 'say' && ((d.i >= 0 && d.t) || (d.note || '').trim())));
+    const show = () => {
+      const y = Sh.scrollTop, mine = S.game.me === d.p; d.lv = d.lv || []; d.pair = d.pair || [];
+      sheet(`<h2>${k < 0 ? '打字記低' : '改呢條紀錄'}<small>${k < 0 ? '例如佢懷疑邊個' : d.late ? '補記' : clock(d.at)}</small></h2>
+        ${chips(d.p, 'who')}
+        ${k < 0 ? '' : `<h3>做咗乜</h3>${seg('a', Object.entries(ACT))}`}
+        ${k < 0 || d.a === 'swap' ? '' : `<h3>邊隻蛋</h3>${eggs('i', i => d.i === i)}`}
+        ${k < 0 ? '' : d.a === 'swap' ? `<h3>收返邊隻蛋嘅葉</h3>${eggs('lv', i => d.lv.includes(i))}` : `<h3>${d.a === 'reveal' ? '翻出嚟係' : '佢話係'}</h3>${seg('t', types.concat(d.a === 'reveal' ? [] : [['', '冇講']]))}`}
+        ${mine && k >= 0 && d.a === 'peek' ? `<h3>只有你知：真正睇到</h3>${seg('see', types.concat([['', '唔記']]))}` : ''}
+        ${mine && k >= 0 && d.a === 'swap' ? `<h3>只有你知：揀咗邊兩隻</h3>${eggs('pair', i => d.pair.includes(i))}${seg('fake', [['false', '真係換咗'], ['true', '扮換']])}` : ''}
+        <h3><label for="noteIn">${k < 0 ? '佢講咗乜' : '加句字（可以唔填）'}</label></h3><input id="noteIn" maxlength="120" autocomplete="off" value="${esc(d.note || '')}">
+        <div class="row"><button data-x="1">取消</button><button class="go" id="okBtn" data-ok="1"${ok() ? '' : ' disabled'}>儲存</button></div>
+        ${k < 0 ? '' : '<div class="row"><button data-ins="1">喺呢條前面補一條</button><button class="no" data-del="1">刪除呢條</button></div>'}`, hit, ev => { if (ev.target.id === 'noteIn') { d.note = ev.target.value; $('#okBtn').disabled = !ok(); } });
+      lockUntil = 0; Sh.scrollTop = y;
+    };
+    const hit = s => {
+      if (s.x) return close();
+      if (s.who !== undefined) { d.p = +s.who; return show(); }
+      if (s.del) { remember(); S.game.log.splice(k, 1); save(); keepScroll = true; return close(); }
+      if (s.ins) { insertAt = k; full = false; only = -1; reset(); return close(); }
+      if (s.ok) {
+        if (!ok()) return;
+        d.note = (d.note || '').trim();
+        if (d.a === 'say' && !(d.i >= 0 && d.t)) { d.i = -1; d.t = ''; }
+        if (d.a !== 'swap') { d.lv = []; d.pair = []; delete d.fake; }
+        if (d.a !== 'peek' || S.game.me !== d.p) delete d.see;
+        if (S.game.me !== d.p || d.pair.length !== 2) { d.pair = []; delete d.fake; }
+        d.lv.sort((x, y) => x - y); d.pair.sort((x, y) => x - y);
+        if (k < 0) { Sh.hidden = true; Sh.innerHTML = ''; settle(); return add(d); }
+        remember(); S.game.log[k] = d; freshId = d.id; save(); return close();
+      }
+      if (s.f) {
+        const v = s.v;
+        if (s.f === 'i') d.i = +v;
+        else if (s.f === 'lv' || s.f === 'pair') { const a = d[s.f], q = a.indexOf(+v); if (q >= 0) a.splice(q, 1); else { if (a.length === 2) a.shift(); a.push(+v); } }
+        else if (s.f === 'fake') d.fake = v === 'true';
+        else if (s.f === 'a') { d.a = v; if (d.i === undefined) d.i = -1; if (d.t === undefined) d.t = ''; }
+        else d[s.f] = v;
+        show();
+      }
+    };
+    show();
+  }
+
+  // names. fresh = starting a new game; otherwise only names and "me" can change
+  function setup(fresh) {
+    const g = S.game; let n = fresh ? S.n : g.n, names = (fresh ? S.names : g.names).slice(), me = fresh ? S.me : g.me;
+    while (names.length < 8) names.push('');
+    const show = () => {
+      if (fresh) { S.n = n; S.names = names.slice(); S.me = me; save(); } // half-typed names survive a locked phone
+      sheet(`<h2>${fresh ? '巢中手記' : '改玩家名'}<small>${fresh ? '玩巢中鴉嗰陣，喺自己手機記低邊個做過乜' : 'Names'}</small></h2>
+        ${fresh ? `<h3>幾多人玩</h3><div class="seg">${[3, 4, 5, 6, 7, 8].map(x => `<button data-n="${x}" class="${x === n ? 'on' : ''}">${x}</button>`).join('')}</div>` : ''}
+        <h3>玩家名</h3><p>跟 iPad 入面嘅次序，顏色就會一樣。喺你自己嗰行撳「我」。</p>
+        ${Array.from({ length: n }, (_, p) => `<div class="line"><b>${p + 1}</b><span class="dot" style="--c:${COLORS[p]}"></span><input id="nm${p}" data-nm="${p}" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="玩家${p + 1}" aria-label="玩家 ${p + 1} 個名" value="${esc(names[p])}">
+          ${fresh ? `<button class="up" data-up="${p}" aria-label="移上一位"${p ? '' : ' disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>` : ''}<button class="me${p === me ? ' on' : ''}" data-me="${p}" aria-pressed="${p === me}">我</button></div>`).join('')}
+        <button class="go" data-go="1" style="min-height:54px;font-size:19px">${fresh ? '開始記錄' : '儲存'}</button>
+        ${g ? '<button data-x="1">取消</button>' : '<p>所有名同紀錄淨係留喺呢部手機，唔會傳去其他人度。</p>'}`, hit,
+        ev => { if (ev.target.dataset.nm !== undefined) { names[+ev.target.dataset.nm] = ev.target.value; if (fresh) { S.names = names.slice(); save(); } } });
+      lockUntil = 0;
+    };
+    const hit = s => {
+      if (s.x) return close();
+      if (s.n) { n = +s.n; if (me >= n) me = -1; }
+      else if (s.up !== undefined) { const p = +s.up; [names[p - 1], names[p]] = [names[p], names[p - 1]]; if (me === p) me = p - 1; else if (me === p - 1) me = p; }
+      else if (s.me !== undefined) me = +s.me === me ? -1 : +s.me;
+      else if (s.go) {
+        S.names = names.slice(); S.me = me;
+        if (fresh) { shelve(); S.n = n; S.game = { id: uid(), at: Date.now(), n, names: names.slice(0, n), me, log: [] }; S.undo = []; insertAt = null; full = false; only = -1; secret = false; reset(); }
+        else { g.names = names.slice(0, n); g.me = me; }
+        save(); return close();
+      }
+      const y = Sh.scrollTop; show(); Sh.scrollTop = y;
+    };
+    show();
+    Sh.onkeydown = ev => { // Enter moves to the next name
+      if (ev.key !== 'Enter' || ev.target.dataset.nm === undefined) return;
+      const x = $('#nm' + (+ev.target.dataset.nm + 1)); if (x) x.focus(); else ev.target.blur();
+    };
+  }
+  function shelve() { if (S.game && S.game.log.length) { S.old.unshift(S.game); S.old.length = Math.min(S.old.length, 10); } S.game = null; }
+
+  function menu() {
+    viewing = null;
+    sheet(`<h2>選單<small>Menu</small></h2>
+      <button data-m="new">開新一局<small>呢局會收入「舊局」，名會留低</small></button>
+      <button data-m="names">改玩家名</button>
+      <button data-m="help">點用</button>
+      ${S.old.length ? `<h3>舊局（最近 10 局）</h3>${S.old.map((g, k) => `<button class="old" data-old="${k}">${day(g.at)}<small>${g.names.map((x, p) => esc(x.trim() || '玩家' + (p + 1))).join('、')}，${g.log.length} 條紀錄</small></button>`).join('')}` : ''}
+      <button class="go" data-x="1">返去呢局</button>`, s => {
+      if (s.x) return close();
+      if (s.m === 'new') return setup(true);
+      if (s.m === 'names') return setup(false);
+      if (s.m === 'help') return help();
+      if (s.old !== undefined) { viewing = S.old[+s.old]; only = -1; secret = false; return close(); }
+    });
+  }
+  function help() {
+    sheet(`<h2>點用<small>How to use</small></h2>
+      <p><b>偷睇：</b>撳隻蛋，再撳佢話係咩蛋。記完會自動輪到下一位。</p>
+      <p><b>換蛋：</b>撳收返葉嗰啲蛋，再撳「記低換蛋」。</p>
+      <p><b>翻蛋：</b>撳隻蛋，再撳翻出嚟係咩蛋。</p>
+      <p><b>講嘢：</b>有人唔係行動，但係講咗某隻蛋係乜，或者講咗其他嘢。</p>
+      <p><b>記錯：</b>撳「還原」，或者撳嗰條紀錄去改、刪除、補返漏咗嘅一步。</p>
+      <p><b>秘密：</b>你自己偷睇同換蛋嘅真相平時收埋，撳「秘密」先見到。</p>
+      <p>手記淨係記低你入嘅嘢，唔會話你知邊度有古怪，分析就靠你自己。</p>
+      <button class="go" data-x="1">明白</button>`, close);
+  }
+
+  // ---------- start ----------
+  document.addEventListener('visibilitychange', () => { if (document.hidden && secret) { secret = false; keepScroll = true; if (S.game) draw(); } });
+  window.addEventListener('storage', ev => { if (ev.key === KEY && Sh.hidden) { load(); insertAt = null; viewing = null; reset(); if (S.game) draw(); else setup(true); } }); // same record open in two tabs
+  if (S.game) draw(); else setup(true);
+  if ('serviceWorker' in navigator && /\.github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+</script>
+</body>
+</html>
